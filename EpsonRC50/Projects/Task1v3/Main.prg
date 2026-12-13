@@ -30,6 +30,8 @@ Next TokenID
 For BlockID = Blocks To 0 Step -1
 	Pick_Infeed_Block()
 	Alignment_Block()
+	' To test the new block alignment: comment the line above, uncomment this one
+	'Alignment_Block2()
 	Place_Tray_Block()
 Next BlockID
 
@@ -88,6 +90,48 @@ Function Alignment_Block
 	On 8
 	Wait .5
 	Move Align_Block +Z(20) CP
+Fend
+
+' ------------------------------------------------------------
+' Alignment_Block2 - test version (see video at 27-32 s: the block
+' turned ~45 deg in the fixture, the regrip missed it, and the robot
+' went to the tray empty).
+' Changes vs. Alignment_Block:
+'  - set the block down slowly instead of dropping it in
+'  - push one axis at a time, small steps, instead of a diagonal drag
+'  - regrip where the block was pushed to, not at the original point
+' Tune PushX / PushY: they should just bring the block against the pins.
+' If the block still turns, check the U angle of Align_Block (Robot
+' Manager): it must line up with the fixture edges.
+' ------------------------------------------------------------
+Function Alignment_Block2
+	Double PushX
+	Double PushY
+	PushX = 3.0   ' toward the pin in -X [mm]
+	PushY = 3.0   ' toward the pin in +Y [mm]
+
+	Print "Aligning Block (v2). Block ID = ", Blocks
+	Go Align_Block +Z(20) CP
+	SpeedS 50
+	Move Align_Block +Z(2)
+	Move Align_Block
+	Off 8
+	Wait .3
+
+	' Push one axis at a time
+	Move Align_Block -X(PushX)
+	Move Align_Block -X(PushX) +Y(PushY)
+
+	' Regrip right where we are, then lift straight up
+	On 8
+	Wait .5
+	' If the gripper has a vacuum switch, stop when the block is lost:
+	'If Sw(12) = Off Then
+	'	Print "Block lost in alignment fixture!"
+	'	Quit All
+	'EndIf
+	Move Align_Block -X(PushX) +Y(PushY) +Z(20) CP
+	SpeedS 500
 Fend
 
 Function Place_Tray_Token
