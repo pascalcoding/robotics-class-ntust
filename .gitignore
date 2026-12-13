@@ -1,2 +1,11 @@
 .DS_Store
 jetbot_export.zip
+
+# videos do not belong on GitHub
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.m4v
+*.avi
+*.mkv
