@@ -2,6 +2,12 @@ Integer Tokens
 Integer Blocks
 Double TokenHeight
 Double BlockHeight
+' --- Task 2 (main1) settings / state ---
+Integer Pairs            ' number of block+token pairs to stack
+Boolean StartWithToken   ' False: block at the bottom of the stack
+Double PlaceClear        ' release this far above the resting height [mm]
+Double ApproachZ         ' approach / retract height above the stack top [mm]
+Double StackTop          ' current stack height above the plate [mm]
 Function main
 
 Motor On
@@ -156,3 +162,86 @@ Function Place_Tray_Block
 	Blocks = Blocks - 1
 Fend
 
+' ============================================================
+' TASK 2 - Program 1 (main1): alternating stack of blocks and tokens
+'
+' Start it as "Program 1" in the Run window / Operator window
+' (Task 1 is still "Program 0" = main).
+'
+' Picks straight from the infeed stacks (no alignment) and builds
+' one stack on a free spot of the plate: block / token / block ...
+' Reuses Pick_Infeed_Token / Pick_Infeed_Block from Task 1.
+'
+' BEFORE FIRST RUN: teach point number 20 (label it Stack_Pos) in the
+' Robot Manager: pick up a block, jog to a free spot on the plate,
+' lower it until the block just rests on the plate, teach as P20.
+' ============================================================
+Function main1
+
+	Integer Level
+	Integer Levels
+	Boolean IsToken
+
+	Motor On
+	Power High
+	Speed 30
+	Accel 30, 30
+	SpeedS 500
+	AccelS 5000
+	Tool 1
+
+	' >>> Settings
+	Pairs = 3              ' items per infeed stack
+	StartWithToken = False ' block at the bottom, as in the reference photo
+	TokenHeight = 6.0      ' measure the real part thickness!
+	BlockHeight = 6.0
+	PlaceClear = 0.5
+	ApproachZ = 30.0
+
+	' Pick_Infeed_* use Tokens / Blocks as the index of the top part
+	Tokens = Pairs - 1
+	Blocks = Pairs - 1
+	StackTop = 0.0
+	Levels = Pairs * 2
+
+	Go Retract_Safe
+
+	For Level = 0 To Levels - 1
+		' Even levels get the starting type, odd levels the other one
+		If (Level Mod 2 = 0) Then
+			IsToken = StartWithToken
+		Else
+			IsToken = Not StartWithToken
+		EndIf
+
+		If IsToken Then
+			Print "Level ", Level, ": token"
+			Pick_Infeed_Token()
+			Place_Stack(TokenHeight)
+			Tokens = Tokens - 1
+		Else
+			Print "Level ", Level, ": block"
+			Pick_Infeed_Block()
+			Place_Stack(BlockHeight)
+			Blocks = Blocks - 1
+		EndIf
+	Next Level
+
+	Go Retract_Safe
+	Print "Stack done: ", Levels, " parts, height ", StackTop, " mm"
+
+Fend
+
+' Put the held part on top of the stack (P20 = Stack_Pos).
+' Height = thickness of this part, added to the stack afterwards
+Function Place_Stack(Height As Double)
+	Print "  Placing on stack at height ", StackTop
+	Go P20 +Z(StackTop + ApproachZ) CP
+	SpeedS 100
+	Move P20 +Z(StackTop + PlaceClear)
+	Off 8
+	Wait .5
+	Move P20 +Z(StackTop + ApproachZ) CP
+	SpeedS 500
+	StackTop = StackTop + Height
+Fend
