@@ -1,0 +1,15 @@
+# Epson RC+ project files must keep their Windows (CRLF) line endings byte for byte:
+# their ENVT0100 header stores the file size (DS) and a checksum (CS), and RC+
+# rejects files whose size no longer matches. -text = Git never converts them.
+*.prg   -text
+*.pts   -text
+*.sprj  -text
+*.wsp   -text
+*.inc   -text
+*.obj   binary
+
+# Other files inside RC+ project folders (.dat, .bak, command.txt, ...)
+EpsonRC50/**      -text
+PickPlaceDEMO/**  -text
+Task1/**          -text
+Task1_neu/**      -text
